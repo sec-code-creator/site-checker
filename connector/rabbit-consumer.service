@@ -1,0 +1,39 @@
+[Unit]
+Description=RabbitMQ queue consumer
+Wants=network-online.target
+After=network-online.target
+# Give up restarting if it fails 5 times within 2 minutes
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=rabbit-consumer
+Group=rabbit-consumer
+WorkingDirectory=/opt/rabbit-consumer
+ExecStart=/opt/rabbit-consumer/venv/bin/python /opt/rabbit-consumer/rabbit_consumer.py
+Environment=PYTHONUNBUFFERED=1
+
+# Restart after a crash or failed start (see the start limit in [Unit])
+Restart=on-failure
+RestartSec=5
+
+# SIGTERM triggers a graceful shutdown (finish the current message, requeue the rest)
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+# Creates /var/log/rabbit-consumer owned by the service user (matches LOG_FILE)
+LogsDirectory=rabbit-consumer
+LogsDirectoryMode=0750
+# Creates /var/lib/rabbit-consumer for saved messages (matches MESSAGE_DIR)
+StateDirectory=rabbit-consumer
+StateDirectoryMode=0750
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
