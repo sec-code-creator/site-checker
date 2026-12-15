@@ -1,0 +1,47 @@
+# systemd unit for amqp_consumer.py
+# Install:  sudo cp amqp-consumer.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now amqp-consumer
+# Logs:     journalctl -u amqp-consumer -f
+# Adjust the paths and user below to match your deployment.
+
+[Unit]
+Description=AMQP 1.0 queue consumer
+Wants=network-online.target
+After=network-online.target
+# Never stop trying to restart it, however often it fails
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=amqp-consumer
+Group=amqp-consumer
+WorkingDirectory=/opt/amqp-consumer
+EnvironmentFile=/opt/amqp-consumer/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/amqp-consumer/venv/bin/python /opt/amqp-consumer/amqp_consumer.py
+
+# Restart on any exit or crash
+Restart=always
+RestartSec=5
+# Restart it if the event loop stops responding for this long (a hung handler, say).
+# Must be longer than the slowest single message your handler can take.
+WatchdogSec=120
+# Time allowed for a graceful shutdown (finish current message, return the rest) before a hard kill
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
